@@ -101,7 +101,7 @@ L.forEach((l,li)=>{l.items=[];[['w',l.w],['s',l.s]].forEach(([k,arr])=>arr.forEa
 const BY={};ITEMS.forEach(i=>BY[i.id]=i);
 
 /* ===== Speicher (localStorage, Fortschritt bleibt auf dem Gerät) ===== */
-const VERSION='v10';
+const VERSION='v11';
 const KEY='fr-grundkurs-v1',DAY=864e5,INT=[0,1,2,4,8,16];
 let S={box:{},due:{},prog:{},hist:{},act:0,streak:0,last:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
@@ -135,10 +135,10 @@ const $=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>s.toLowerCase().replace(/[’‘`´]/g,"'").normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/œ/g,'oe').replace(/[.,!?;:"«»]/g,' ').replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').trim();
-let voice=null;
-function findVoice(){if(!window.speechSynthesis)return;voice=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').toLowerCase().startsWith('fr'))||null}
+let voice=null,voiceDe=null;
+function findVoice(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices(),f=l=>vs.find(v=>v.lang.replace('_','-').toLowerCase().startsWith(l))||null;voice=f('fr');voiceDe=f('de')}
 if(window.speechSynthesis){findVoice();speechSynthesis.onvoiceschanged=findVoice}
-function say(t){if(!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/ \/ .*/,''));u.lang='fr-FR';if(voice)u.voice=voice;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function say(t,lang){lang=lang||'fr-FR';if(!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(lang==='fr-FR'?t.replace(/ \/ .*/,''):t);u.lang=lang;const vv=lang==='fr-FR'?voice:voiceDe;if(vv)u.voice=vv;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function lev(a,b){const m=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)m[0][j]=j;
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
@@ -191,6 +191,7 @@ function home(){
  if(!nd)h+=`<div class="card mu">🔒 Wird freigeschaltet, sobald du die erste Lektion mit dem Lektionstest abgeschlossen hast. Dann wiederholst du hier, was du schon gelernt hast.</div>`;
  else if(!dc)h+=`<div class="card mu">✅ Aktuell ist nichts fällig. Komm später wieder. Fällige Wörter aus abgeschlossenen Lektionen erscheinen hier.</div>`;
  else h+=`<button class="btn pri" data-a="daily">▶ Wiederholung starten (${dc} fällig)</button>`;
+ h+=`<button class="btn" data-a="trans" style="margin-top:14px"><b>🌐 Übersetzer</b><br><span style="font-size:14px;opacity:.85">Deutsch ⇄ Französisch · sprechen oder schreiben</span></button>`;
  h+=`<h2 style="margin-top:18px">Lektionen</h2>`;
  L.forEach((l,i)=>{const p=lessonPct(l),d=lessonDone(i);h+=`<button class="card lesson" data-a="lesson" data-v="${i}"><div class="row"><span class="e">${l.e}</span><div class="sp"><b>${i+1}. ${esc(l.t)}</b><div class="mu">${d?'✅ abgeschlossen':'Schritt '+Math.min(4,stepsDone(i)+1)+' von 4'} · ${learned(l)}/${l.items.length} gelernt</div></div><span class="mu">›</span></div><div class="bar"><i style="width:${p}%"></i></div></button>`});
  h+=`<div class="card mu" style="font-size:13px">Dein Lernstand wird nur auf diesem Gerät gespeichert.<br><button class="back" data-a="reset" style="font-size:13px;color:var(--bad)">Fortschritt zurücksetzen</button>${window.speechSynthesis&&voice?'':'<br>⚠️ Keine französische Stimme gefunden: iPhone → Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Französisch laden.'}</div>`;
@@ -207,6 +208,53 @@ function lesson(i){
   l.items.forEach(it=>{h+=`<tr><td><b>${esc(it.fr)}</b><br><span class="mu"><i>${esc(it.pr)}</i></span></td><td>${esc(it.de)}<br><span class="dots">${'●'.repeat(box(it.id))}${'○'.repeat(5-box(it.id))}</span></td><td>${spk(it.fr)}</td></tr>`});
   h+='</table></div>'}
  $.innerHTML=h;window.scrollTo(0,0)}
+
+/* ===== Übersetzer (Zusatzfunktion, braucht Internet) ===== */
+const T={dir:'de-fr',text:'',out:'',note:''};
+const tsrc=()=>T.dir==='de-fr'?'de':'fr',ttgt=()=>T.dir==='de-fr'?'fr':'de';
+const tlang=c=>c==='de'?'de-DE':'fr-FR';
+function transView(){
+ view='trans';sess=null;
+ const fr=T.dir==='de-fr'?['Deutsch','Französisch']:['Französisch','Deutsch'];
+ $.innerHTML=`<button class="back" data-a="home">‹ Zurück</button><h1>🌐 Übersetzer</h1>
+ <div class="row" style="margin:8px 0"><b class="sp" style="text-align:center">${fr[0]}</b><button class="spk" data-a="tswap" aria-label="Richtung wechseln">⇄</button><b class="sp" style="text-align:center">${fr[1]}</b></div>
+ <textarea id="tin" rows="4" placeholder="${T.dir==='de-fr'?'Text auf Deutsch …':'Texte en français …'}" style="width:100%;font:inherit;font-size:19px;padding:12px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx)">${esc(T.text)}</textarea>
+ <div class="row" style="margin-top:8px"><button class="btn pri sp" data-a="tgo" style="margin:0">Übersetzen</button>${SR?'<button class="spk" data-a="tmic" aria-label="Sprechen" style="width:52px;height:52px">🎤</button>':''}<button class="spk" data-a="tclear" aria-label="Leeren" style="width:52px;height:52px">✕</button></div>
+ <div id="tstat" class="mu" style="margin-top:8px"></div>
+ <div id="tout">${T.out?outHtml():''}</div>
+ <div class="card mu" style="font-size:13px;margin-top:16px">Für Übersetzungen braucht dieser Teil <b>Internet</b>. Der eingegebene Text wird dafür an den Dienst MyMemory (translated.net) gesendet. Wörter und Sätze aus dem Kurs findest du auch offline. Maschinelle Übersetzungen können Fehler enthalten.${T.note?'':''}</div>`;
+ window.scrollTo(0,0)}
+function outHtml(){return`<div class="card" style="margin-top:12px"><div class="mu">${T.note||(tsrc()==='de'?'Französisch':'Deutsch')}</div><div class="big" style="text-align:left;font-size:24px;margin:6px 0">${esc(T.out)}</div><div class="row"><button class="spk" data-a="tsay" aria-label="Vorlesen">🔊</button></div></div>`}
+const dec=x=>{const t=document.createElement('textarea');t.innerHTML=x;return t.value};
+async function translate(){
+ const txt=(document.getElementById('tin').value||'').trim(),o=document.getElementById('tout'),st=document.getElementById('tstat');
+ T.text=txt;if(!txt){st.textContent='Bitte gib erst einen Text ein.';return}
+ if(txt.length>500){st.textContent='Der Text ist zu lang (höchstens 500 Zeichen).';return}
+ // 1) Kursinhalte offline
+ const key=norm(txt),hit=ITEMS.find(i=>norm(tsrc()==='de'?i.de:i.fr)===key);
+ if(hit){T.out=tsrc()==='de'?hit.fr:hit.de;T.note='📚 Aus dem Kurs';o.innerHTML=outHtml();st.textContent='';return}
+ // 2) Online übersetzen
+ st.textContent='Übersetze …';o.innerHTML='';
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
+ try{
+  const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(txt)+'&langpair='+tsrc()+'|'+ttgt(),{signal:ac.signal});
+  const j=await r.json();clearTimeout(to);
+  let out=j&&j.responseData&&j.responseData.translatedText;
+  if(!out||j.responseStatus!==200||/MYMEMORY WARNING|INVALID/i.test(out)){st.textContent=j&&j.quotaFinished?'Das Tageslimit des Übersetzungsdienstes ist erreicht. Versuche es morgen wieder.':'Der Dienst konnte das gerade nicht übersetzen.';return}
+  T.out=dec(out);T.note='';o.innerHTML=outHtml();st.textContent='';
+ }catch(e){clearTimeout(to);st.textContent=e&&e.name==='AbortError'?'Zeitüberschreitung. Prüfe deine Internetverbindung.':'Keine Internetverbindung. Zum Übersetzen brauchst du Internet.'}}
+function tlisten(){
+ unlockAudio();const st=document.getElementById('tstat'),inp=document.getElementById('tin');
+ if(!SR){st.textContent='Spracherkennung wird auf diesem Gerät nicht unterstützt.';return}
+ try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+ let r;try{r=new SR()}catch(e){st.textContent='Spracherkennung konnte nicht gestartet werden.';return}
+ r.lang=tlang(tsrc());r.interimResults=true;r.continuous=false;let got=false,wd;
+ st.textContent='Starte …';
+ r.onstart=()=>{st.textContent='🎙️ Sprich jetzt'};
+ r.onresult=e=>{const res=e.results[e.results.length-1];inp.value=res[0].transcript;T.text=inp.value;if(res.isFinal){got=true;clearTimeout(wd);st.textContent='';translate()}else st.textContent='🎙️ …'};
+ r.onerror=e=>{clearTimeout(wd);got=true;const m={'not-allowed':'Mikrofon nicht erlaubt (Einstellungen → Safari → Mikrofon).','network':'Keine Internetverbindung. Die Spracherkennung braucht Internet.','no-speech':'Nichts gehört. Tippe nochmal auf 🎤 und sprich lauter.'};st.textContent=m[e.error]||'Spracherkennung hat nicht funktioniert ('+e.error+').'};
+ r.onend=()=>{clearTimeout(wd);if(!got)st.textContent='Nichts verstanden. Versuche es nochmal.'};
+ setTimeout(()=>{try{r.start();wd=setTimeout(()=>{if(!got){got=true;try{r.abort()}catch(e){}st.textContent='Keine Antwort von iOS. Versuche es nochmal.'}},8000)}catch(e){st.textContent='Spracherkennung konnte nicht gestartet werden.'}},400)}
 
 /* ===== Übungs-Engine ===== */
 function makeQ(kind,li){
@@ -270,6 +318,12 @@ $.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
  if(a==='say')return say(v);
  if(a==='home')return home();
+ if(a==='trans')return transView();
+ if(a==='tswap'){T.dir=T.dir==='de-fr'?'fr-de':'de-fr';const o=document.getElementById('tin').value;if(T.out){T.text=T.out;T.out=''}else T.text=o;return transView()}
+ if(a==='tgo')return translate();
+ if(a==='tmic')return tlisten();
+ if(a==='tclear'){T.text='';T.out='';return transView()}
+ if(a==='tsay')return say(T.out,tlang(ttgt()));
  if(a==='lesson')return lesson(+v);
  if(a==='step'){const j=+v;return stepOpen(cur,j)&&j<STEPS.length?start(STEPS[j].k,cur):lesson(cur)}
  if(a==='daily'){return start('review',null)}
@@ -287,6 +341,7 @@ $.addEventListener('click',e=>{
  if(a==='place'){if(s.fb!==null)return;s.placed.push(+v);return drawBuild()}
  if(a==='unplace'){if(s.fb!==null)return;s.placed=s.placed.filter(j=>j!==+v);return drawBuild()}
 });
+$.addEventListener('input',e=>{if(e.target.id==='tin')T.text=e.target.value});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&sess&&view==='ex'){const n=document.querySelector('[data-a=next]')||document.querySelector('[data-a=check]');n&&n.click()}});
 
 home();
