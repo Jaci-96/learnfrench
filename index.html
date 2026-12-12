@@ -101,6 +101,7 @@ L.forEach((l,li)=>{l.items=[];[['w',l.w],['s',l.s]].forEach(([k,arr])=>arr.forEa
 const BY={};ITEMS.forEach(i=>BY[i.id]=i);
 
 /* ===== Speicher (localStorage, Fortschritt bleibt auf dem Gerät) ===== */
+const VERSION='v9';
 const KEY='fr-grundkurs-v1',DAY=864e5,INT=[0,1,2,4,8,16];
 let S={box:{},due:{},prog:{},hist:{},act:0,streak:0,last:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
@@ -174,7 +175,7 @@ function home(){
  view='home';sess=null;
  const th=hday(0),tot=ITEMS.length,lr=ITEMS.filter(i=>box(i.id)>=3).length;
  const nd=L.filter((_,i)=>lessonDone(i)).length,dc=dueCount();
- let h=`<h1>🇫🇷 Französisch Grundkurs</h1><div class="mu">Urlaub &amp; Alltag · funktioniert offline</div>
+ let h=`<h1>🇫🇷 Französisch Grundkurs</h1><div class="mu">Urlaub &amp; Alltag · funktioniert offline · Version ${VERSION}</div>
  <div class="stats"><div class="card stat"><b>🔥 ${streakNow()}</b><span class="mu">Tage in Folge</span></div>
  <div class="card stat"><b>${th.n}</b><span class="mu">Aufgaben heute${th.n?' · '+mins(th.ms)+' Min':''}</span></div>
  <div class="card stat"><b>${lr}/${tot}</b><span class="mu">gelernt</span></div></div>
