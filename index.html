@@ -42,6 +42,7 @@ input[type=text]{width:100%;font:inherit;font-size:20px;padding:14px;border-radi
 .tip{background:var(--pr2);border-radius:12px;padding:12px;font-size:15px}
 table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 4px;border-bottom:1px solid var(--bd);vertical-align:top}
 .dots{letter-spacing:2px;color:var(--ok);font-size:12px;white-space:nowrap}
+.week{display:flex;gap:6px;align-items:flex-end}.wd{flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;font-size:12px}.wb{height:50px;width:100%;display:flex;align-items:flex-end;background:var(--pr2);border-radius:6px;overflow:hidden}.wb i{display:block;width:100%;background:var(--pr)}
 .top{display:flex;align-items:center;gap:10px}.top .bar{flex:1;margin:0}
 </style>
 </head>
@@ -101,15 +102,17 @@ const BY={};ITEMS.forEach(i=>BY[i.id]=i);
 
 /* ===== Speicher (localStorage, Fortschritt bleibt auf dem Gerät) ===== */
 const KEY='fr-grundkurs-v1',DAY=864e5,INT=[0,1,2,4,8,16];
-let S={box:{},due:{},prog:{},streak:0,last:'',day:'',count:0,goal:20};
+let S={box:{},due:{},prog:{},hist:{},act:0,streak:0,last:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
-S.prog=S.prog||{};
+S.prog=S.prog||{};S.hist=S.hist||{};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function today(){return ymd(new Date())}
-function bump(){const t=today();if(S.day!==t){S.day=t;S.count=0}
+function bump(){const t=today();
  if(S.last!==t){const y=ymd(new Date(Date.now()-DAY));S.streak=(S.last===y)?S.streak+1:1;S.last=t}}
-function grade(id,ok){bump();const b=S.box[id]||0;const nb=ok?Math.min(5,b+1):0;S.box[id]=nb;S.due[id]=Date.now()+INT[nb]*DAY;S.count++;save()}
+function grade(id,ok){bump();const b=S.box[id]||0;const nb=ok?Math.min(5,b+1):0;S.box[id]=nb;S.due[id]=Date.now()+INT[nb]*DAY;
+ const t=today(),h=S.hist[t]=S.hist[t]||{n:0,ok:0,ms:0},now=Date.now(),gap=now-(S.act||0);
+ h.n++;if(ok)h.ok++;h.ms+=gap<6e4?gap:10000;S.act=now;save()}
 const box=id=>S.box[id]||0;
 const STEPS=[{k:'card',n:'Karteikarten',d:'Alle Wörter und Sätze ansehen und anhören'},{k:'quiz',n:'Multiple Choice',d:'Wörter und Sätze wiedererkennen'},{k:'build',n:'Sätze bauen',d:'Sätze aus Bausteinen zusammensetzen'},{k:'test',n:'Lektionstest',d:'10 Fragen, mindestens 8 richtig'}];
 const prog=li=>S.prog[li]||{};
@@ -120,7 +123,11 @@ const stepOpen=(li,j)=>j===0||!!prog(li)[STEPS[j-1].k];
 const dueCount=()=>{const n=Date.now();return ITEMS.filter(i=>lessonDone(i.li)&&(S.due[i.id]||0)<=n).length};
 const learned=l=>l.items.filter(i=>box(i.id)>=3).length;
 function streakNow(){const t=today(),y=ymd(new Date(Date.now()-DAY));return(S.last===t||S.last===y)?S.streak:0}
-function todayCount(){return S.day===today()?S.count:0}
+const hday=d=>S.hist[ymd(new Date(Date.now()-d*DAY))]||{n:0,ok:0,ms:0};
+const todayCount=()=>hday(0).n;
+const mins=ms=>ms>0?Math.max(1,Math.round(ms/6e4)):0;
+function weekStrip(){const days=[0,1,2,3,4,5,6].map(d=>({d,h:hday(d),w:'SMDMDFS'[0]})).reverse(),mx=Math.max(1,...days.map(x=>x.h.n)),N=['So','Mo','Di','Mi','Do','Fr','Sa'];
+ return`<div class="week">${days.map(x=>`<div class="wd"><div class="wb"><i style="height:${x.h.n?Math.max(8,x.h.n/mx*100):0}%"></i></div><span class="mu">${x.h.n||''}</span><span class="mu">${N[new Date(Date.now()-x.d*DAY).getDay()]}</span></div>`).join('')}</div>`}
 
 /* ===== Hilfsfunktionen ===== */
 const $=document.getElementById('app');
@@ -131,6 +138,27 @@ let voice=null;
 function findVoice(){if(!window.speechSynthesis)return;voice=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').toLowerCase().startsWith('fr'))||null}
 if(window.speechSynthesis){findVoice();speechSynthesis.onvoiceschanged=findVoice}
 function say(t){if(!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/ \/ .*/,''));u.lang='fr-FR';if(voice)u.voice=voice;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function lev(a,b){const m=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)m[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+const sim=(a,b)=>{const n=Math.max(a.length,b.length);return n?1-lev(a,b)/n:1};
+const micBtn=()=>SR?`<div style="text-align:center;margin-top:8px"><button class="spk" data-a="mic" aria-label="Aussprechen" style="width:auto;border-radius:22px;padding:0 16px">🎤 Selbst sprechen</button><div id="sr" class="mu" style="margin-top:8px"></div></div>`:'';
+function listen(it){
+ const out=document.getElementById('sr');if(!out)return;
+ if(!SR){out.textContent='Spracherkennung wird auf diesem Gerät nicht unterstützt.';return}
+ try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+ let r;try{r=new SR()}catch(e){out.textContent='Spracherkennung konnte nicht gestartet werden.';return}
+ r.lang='fr-FR';r.maxAlternatives=5;r.interimResults=false;
+ out.textContent='🎙️ Ich höre zu … sprich jetzt';
+ const flat=x=>norm(x).replace(/ /g,''),target=flat(it.fr.split(' / ')[0]);let got=false;
+ r.onresult=e=>{got=true;const alts=[...e.results[0]].map(a=>a.transcript);let best=-1,bt=alts[0];
+  alts.forEach(a=>{const sc=sim(flat(a),target);if(sc>best){best=sc;bt=a}});
+  const g=best>=.9?['ok','🌟 Sehr gut!']:best>=.8?['ok','👍 Fast, versuch es noch einmal.']:['bad','🔁 Noch nicht ganz, höre dir das Wort an und versuche es noch einmal.'];
+  out.innerHTML=`<div class="fb ${g[0]}" style="text-align:left;color:var(--tx)"><b>${g[1]}</b><br>Verstanden: „${esc(bt)}“<br>Ziel: „${esc(it.fr)}“</div>`};
+ r.onerror=e=>{const m={'not-allowed':'Mikrofon nicht erlaubt. Prüfe auf dem iPhone: Einstellungen → Safari → Mikrofon, und erlaube den Zugriff.','service-not-allowed':'Spracherkennung ist hier nicht erlaubt. Öffne die Seite einmal direkt in Safari statt über das Home-Bildschirm-Symbol, oder aktiviere in Einstellungen → Allgemein → Tastatur die Diktierfunktion.','network':'Keine Internetverbindung. Die Spracherkennung braucht Internet.','no-speech':'Ich habe nichts gehört. Tippe nochmal auf den Knopf und sprich lauter.','audio-capture':'Kein Mikrofon gefunden.'};
+  got=true;out.textContent=m[e.error]||'Spracherkennung hat nicht funktioniert ('+e.error+').'};
+ r.onend=()=>{if(!got)out.textContent='Ich habe nichts verstanden. Versuche es nochmal.'};
+ try{r.start()}catch(e){out.textContent='Spracherkennung konnte nicht gestartet werden.'}}
 const spk=t=>`<button class="spk" data-a="say" data-v="${esc(t)}" aria-label="Vorlesen">🔊</button>`;
 function pool(items){const n=Date.now();return items.slice().sort((a,b)=>{const da=(S.due[a.id]||0)<=n?0:1,db=(S.due[b.id]||0)<=n?0:1;return da-db||box(a.id)-box(b.id)||Math.random()-.5})}
 
@@ -138,20 +166,20 @@ function pool(items){const n=Date.now();return items.slice().sort((a,b)=>{const 
 let sess=null,view='home',cur=0;
 function home(){
  view='home';sess=null;
- const tc=todayCount(),g=S.goal,tot=ITEMS.length,lr=ITEMS.filter(i=>box(i.id)>=3).length;
+ const th=hday(0),tot=ITEMS.length,lr=ITEMS.filter(i=>box(i.id)>=3).length;
  const nd=L.filter((_,i)=>lessonDone(i)).length,dc=dueCount();
  let h=`<h1>🇫🇷 Französisch Grundkurs</h1><div class="mu">Urlaub &amp; Alltag · funktioniert offline</div>
  <div class="stats"><div class="card stat"><b>🔥 ${streakNow()}</b><span class="mu">Tage in Folge</span></div>
- <div class="card stat"><b>${tc}/${g}</b><span class="mu">Tagesziel</span></div>
+ <div class="card stat"><b>${th.n}</b><span class="mu">Aufgaben heute${th.n?' · '+mins(th.ms)+' Min':''}</span></div>
  <div class="card stat"><b>${lr}/${tot}</b><span class="mu">gelernt</span></div></div>
- <div class="bar"><i style="width:${Math.min(100,tc/g*100)}%"></i></div>
+ <div class="card"><div class="mu" style="margin-bottom:6px">Letzte 7 Tage (Aufgaben)${th.n?` · heute ${Math.round(th.ok/th.n*100)}% richtig`:''}</div>${weekStrip()}</div>
  <h2 style="margin-top:18px">Wiederholung</h2>`;
  if(!nd)h+=`<div class="card mu">🔒 Wird freigeschaltet, sobald du die erste Lektion mit dem Lektionstest abgeschlossen hast. Dann wiederholst du hier, was du schon gelernt hast.</div>`;
  else if(!dc)h+=`<div class="card mu">✅ Aktuell ist nichts fällig. Komm später wieder. Fällige Wörter aus abgeschlossenen Lektionen erscheinen hier.</div>`;
  else h+=`<button class="btn pri" data-a="daily">▶ Wiederholung starten (${dc} fällig)</button>`;
  h+=`<h2 style="margin-top:18px">Lektionen</h2>`;
  L.forEach((l,i)=>{const p=lessonPct(l),d=lessonDone(i);h+=`<button class="card lesson" data-a="lesson" data-v="${i}"><div class="row"><span class="e">${l.e}</span><div class="sp"><b>${i+1}. ${esc(l.t)}</b><div class="mu">${d?'✅ abgeschlossen':'Schritt '+Math.min(4,stepsDone(i)+1)+' von 4'} · ${learned(l)}/${l.items.length} gelernt</div></div><span class="mu">›</span></div><div class="bar"><i style="width:${p}%"></i></div></button>`});
- h+=`<div class="card mu" style="font-size:13px">Dein Lernstand wird nur auf diesem Gerät gespeichert.<br>Tagesziel: <button class="back" data-a="goal" style="font-size:13px">${g} Aufgaben (ändern)</button><br><button class="back" data-a="reset" style="font-size:13px;color:var(--bad)">Fortschritt zurücksetzen</button>${window.speechSynthesis&&voice?'':'<br>⚠️ Keine französische Stimme gefunden: iPhone → Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Französisch laden.'}</div>`;
+ h+=`<div class="card mu" style="font-size:13px">Dein Lernstand wird nur auf diesem Gerät gespeichert.<br><button class="back" data-a="reset" style="font-size:13px;color:var(--bad)">Fortschritt zurücksetzen</button>${window.speechSynthesis&&voice?'':'<br>⚠️ Keine französische Stimme gefunden: iPhone → Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Französisch laden.'}</div>`;
  $.innerHTML=h;window.scrollTo(0,0)}
 
 function lesson(i){
@@ -192,7 +220,7 @@ function ask(){
   const opts=shuf([it,...near,...far].filter((x,j,a)=>a.indexOf(x)===j).slice(0,4));s.opts=opts;
   const qt=dir==='fd'?it.fr:it.de,at=x=>dir==='fd'?x.de:x.fr;
   $.innerHTML=head()+`<div class="mu" style="margin-top:14px">${dir==='fd'?'Was heißt das auf Deutsch?':'Wie sagt man das auf Französisch?'}</div><div class="big">${esc(qt)}</div>${dir==='fd'?`<div style="text-align:center">${spk(it.fr)}</div>`:''}<div style="margin-top:14px">${opts.map((o,j)=>`<button class="btn" data-a="pick" data-v="${j}">${esc(at(o))}</button>`).join('')}</div><div id="ctl"></div>`;
-  if(dir==='fd')say(it.fr);return}
+  return}
  if(m==='build'){
   const toks=it.fr.replace(/ ([?!:])/g,'$1').split(' ');s.toks=toks;s.order=shuf(toks.map((_,j)=>j));s.placed=[];
   $.innerHTML=head()+`<div class="mu" style="margin-top:14px">Setze den Satz zusammen:</div><div class="big" style="font-size:22px">${esc(it.de)}</div><div class="slot tiles" id="slot"></div><div class="tiles" id="bank"></div><div id="ctl"><button class="btn pri" data-a="check">Prüfen</button></div>`;drawBuild();return}
@@ -204,7 +232,7 @@ function drawBuild(){const s=sess;
 function feedback(ok,it,extra){
  const s=sess;s.fb=ok;if(ok)s.ok++;grade(it.id,ok);
  const ctl=document.getElementById('ctl');
- ctl.innerHTML=`<div class="fb ${ok?'ok':'bad'}"><b>${ok?'✅ Richtig!':'❌ Leider falsch'}</b><br>${esc(it.fr)} = ${esc(it.de)}<br><i class="mu">${esc(it.pr)}</i> ${spk(it.fr)}${extra||''}</div><button class="btn pri" data-a="next">Weiter</button>`;
+ ctl.innerHTML=`<div class="fb ${ok?'ok':'bad'}"><b>${ok?'✅ Richtig!':'❌ Leider falsch'}</b><br>${esc(it.fr)} = ${esc(it.de)}<br><i class="mu">${esc(it.pr)}</i> ${spk(it.fr)}${extra||''}${micBtn()}</div><button class="btn pri" data-a="next">Weiter</button>`;
  say(it.fr)}
 
 function done(){
@@ -220,7 +248,7 @@ function done(){
    b=`<div class="tip" style="margin-top:14px">Die Wörter dieser Lektion kommen jetzt in die <b>Wiederholung</b> auf der Startseite.</div>`+(li+1<L.length?`<button class="btn pri" data-a="lesson" data-v="${li+1}" style="margin-top:14px">Nächste Lektion ›</button>`:'')}
   else{t='Noch nicht bestanden';b=`<div class="tip" style="margin-top:14px">Du brauchst mindestens 8 von 10 richtig. Schau dir die Karteikarten noch einmal an und versuche es dann erneut.</div><button class="btn pri" data-a="step" data-v="3" style="margin-top:14px">Test wiederholen</button><button class="btn" data-a="step" data-v="0">Karteikarten ansehen</button>`}}
  else{t=s.ok===n?'🎉 Super!':'👍 Geschafft!';b=dueCount()?`<button class="btn pri" data-a="daily" style="margin-top:24px">Noch eine Runde</button>`:''}
- $.innerHTML=`<h1 style="text-align:center;margin-top:30px">${t}</h1>${score}<div class="pron">Heute: ${todayCount()}/${S.goal} Aufgaben${todayCount()>=S.goal?' · Tagesziel erreicht! 🔥':''}</div>${b}<button class="btn" data-a="leave">${k==='review'?'Zur Startseite':'Zurück zur Lektion'}</button>`}
+ $.innerHTML=`<h1 style="text-align:center;margin-top:30px">${t}</h1>${score}<div class="pron">Heute: ${hday(0).n} Aufgaben · ${mins(hday(0).ms)} Min</div>${b}<button class="btn" data-a="leave">${k==='review'?'Zur Startseite':'Zurück zur Lektion'}</button>`}
 function leave(){sess&&sess.kind!=='review'&&sess.li!==null?lesson(sess.li):home()}
 
 /* ===== Ereignisse ===== */
@@ -233,10 +261,10 @@ $.addEventListener('click',e=>{
  if(a==='daily'){return start('review',null)}
  if(a==='quit'||a==='leave'){return leave()}
  if(a==='next'){sess.i++;return ask()}
- if(a==='goal'){const n=parseInt(prompt('Tagesziel (Anzahl Aufgaben pro Tag):',S.goal),10);if(n>0){S.goal=n;save();home()}return}
- if(a==='reset'){if(confirm('Wirklich den gesamten Fortschritt löschen?')){S={box:{},due:{},prog:{},streak:0,last:'',day:'',count:0,goal:S.goal};save();home()}return}
+ if(a==='reset'){if(confirm('Wirklich den gesamten Fortschritt löschen?')){S={box:{},due:{},prog:{},hist:{},act:0,streak:0,last:''};save();home()}return}
  const s=sess;if(!s)return;const {it,m}=s.q[s.i];
- if(a==='reveal'){document.getElementById('rv').innerHTML=`<div class="big" style="font-size:24px">${esc(it.de)}</div><div class="pron">${esc(it.pr)}</div>`;document.getElementById('ctl').innerHTML=`<div class="row"><button class="btn" data-a="cardno" style="text-align:center">Nochmal</button><button class="btn pri" data-a="cardyes">Gewusst</button></div>`;return}
+ if(a==='mic')return listen(it);
+ if(a==='reveal'){document.getElementById('rv').innerHTML=`<div class="big" style="font-size:24px">${esc(it.de)}</div><div class="pron">${esc(it.pr)}</div>${micBtn()}`;document.getElementById('ctl').innerHTML=`<div class="row"><button class="btn" data-a="cardno" style="text-align:center">Nochmal</button><button class="btn pri" data-a="cardyes">Gewusst</button></div>`;return}
  if(a==='cardyes'||a==='cardno'){grade(it.id,a==='cardyes');if(a==='cardyes')s.ok++;else s.q.push({it,m:'card'});s.i++;return ask()}
  if(a==='pick'){if(s.fb!==null)return;const o=s.opts[+v],ok=o===it;
   [...document.querySelectorAll('[data-a=pick]')].forEach((el,j)=>{if(s.opts[j]===it)el.classList.add('ok');else if(j===+v)el.classList.add('bad')});return feedback(ok,it)}
