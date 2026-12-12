@@ -101,7 +101,7 @@ L.forEach((l,li)=>{l.items=[];[['w',l.w],['s',l.s]].forEach(([k,arr])=>arr.forEa
 const BY={};ITEMS.forEach(i=>BY[i.id]=i);
 
 /* ===== Speicher (localStorage, Fortschritt bleibt auf dem Gerät) ===== */
-const VERSION='v11';
+const VERSION='v14';
 const KEY='fr-grundkurs-v1',DAY=864e5,INT=[0,1,2,4,8,16];
 let S={box:{},due:{},prog:{},hist:{},act:0,streak:0,last:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
@@ -225,14 +225,20 @@ function transView(){
  <div class="card mu" style="font-size:13px;margin-top:16px">Für Übersetzungen braucht dieser Teil <b>Internet</b>. Der eingegebene Text wird dafür an den Dienst MyMemory (translated.net) gesendet. Wörter und Sätze aus dem Kurs findest du auch offline. Maschinelle Übersetzungen können Fehler enthalten.${T.note?'':''}</div>`;
  window.scrollTo(0,0)}
 function outHtml(){return`<div class="card" style="margin-top:12px"><div class="mu">${T.note||(tsrc()==='de'?'Französisch':'Deutsch')}</div><div class="big" style="text-align:left;font-size:24px;margin:6px 0">${esc(T.out)}</div><div class="row"><button class="spk" data-a="tsay" aria-label="Vorlesen">🔊</button></div></div>`}
+function keys(i,lang,nf){nf=nf||norm;const raw=lang==='de'?i.de:i.fr,out=new Set(),add=x=>{x=nf(x);if(x)out.add(x)};
+ const noPar=raw.replace(/\(.*?\)/g,' ');
+ [raw,noPar,...(i.k==='w'?noPar.split(/\s*[\/,]\s*/):[])].forEach(v=>{add(v);add(v.replace(lang==='de'?/^(der|die|das|ein|eine|einen) /i:/^(le|la|les|un|une|l') ?/i,''))});
+ return[...out]}
 const dec=x=>{const t=document.createElement('textarea');t.innerHTML=x;return t.value};
 async function translate(){
  const txt=(document.getElementById('tin').value||'').trim(),o=document.getElementById('tout'),st=document.getElementById('tstat');
  T.text=txt;if(!txt){st.textContent='Bitte gib erst einen Text ein.';return}
  if(txt.length>500){st.textContent='Der Text ist zu lang (höchstens 500 Zeichen).';return}
  // 1) Kursinhalte offline
- const key=norm(txt),hit=ITEMS.find(i=>norm(tsrc()==='de'?i.de:i.fr)===key);
- if(hit){T.out=tsrc()==='de'?hit.fr:hit.de;T.note='📚 Aus dem Kurs';o.innerHTML=outHtml();st.textContent='';return}
+ const ex=x=>x.toLowerCase().replace(/[’‘`´]/g,"'").replace(/[.,!?;:"«»]/g,' ').replace(/\s+/g,' ').trim();
+ let hits=ITEMS.filter(i=>keys(i,tsrc(),ex).includes(ex(txt)));if(!hits.length)hits=ITEMS.filter(i=>keys(i,tsrc()).includes(norm(txt)));
+ const hit=hits.length?{t:[...new Set(hits.map(i=>tsrc()==='de'?i.fr:i.de))].join(' / ')}:null;
+ if(hit){T.out=hit.t;T.note='📚 Aus dem Kurs';o.innerHTML=outHtml();st.textContent='';return}
  // 2) Online übersetzen
  st.textContent='Übersetze …';o.innerHTML='';
  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12000);
