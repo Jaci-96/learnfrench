@@ -101,8 +101,9 @@ const BY={};ITEMS.forEach(i=>BY[i.id]=i);
 
 /* ===== Speicher (localStorage, Fortschritt bleibt auf dem Gerät) ===== */
 const KEY='fr-grundkurs-v1',DAY=864e5,INT=[0,1,2,4,8,16];
-let S={box:{},due:{},streak:0,last:'',day:'',count:0,goal:20};
+let S={box:{},due:{},prog:{},streak:0,last:'',day:'',count:0,goal:20};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+S.prog=S.prog||{};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function today(){return ymd(new Date())}
@@ -110,7 +111,13 @@ function bump(){const t=today();if(S.day!==t){S.day=t;S.count=0}
  if(S.last!==t){const y=ymd(new Date(Date.now()-DAY));S.streak=(S.last===y)?S.streak+1:1;S.last=t}}
 function grade(id,ok){bump();const b=S.box[id]||0;const nb=ok?Math.min(5,b+1):0;S.box[id]=nb;S.due[id]=Date.now()+INT[nb]*DAY;S.count++;save()}
 const box=id=>S.box[id]||0;
-const lessonPct=l=>Math.round(l.items.reduce((s,i)=>s+box(i.id),0)/(l.items.length*5)*100);
+const STEPS=[{k:'card',n:'Karteikarten',d:'Alle Wörter und Sätze ansehen und anhören'},{k:'quiz',n:'Multiple Choice',d:'Wörter und Sätze wiedererkennen'},{k:'build',n:'Sätze bauen',d:'Sätze aus Bausteinen zusammensetzen'},{k:'test',n:'Lektionstest',d:'10 Fragen, mindestens 8 richtig'}];
+const prog=li=>S.prog[li]||{};
+const stepsDone=li=>STEPS.filter(x=>prog(li)[x.k]).length;
+const lessonDone=li=>!!prog(li).test;
+const lessonPct=l=>stepsDone(L.indexOf(l))*25;
+const stepOpen=(li,j)=>j===0||!!prog(li)[STEPS[j-1].k];
+const dueCount=()=>{const n=Date.now();return ITEMS.filter(i=>lessonDone(i.li)&&(S.due[i.id]||0)<=n).length};
 const learned=l=>l.items.filter(i=>box(i.id)>=3).length;
 function streakNow(){const t=today(),y=ymd(new Date(Date.now()-DAY));return(S.last===t||S.last===y)?S.streak:0}
 function todayCount(){return S.day===today()?S.count:0}
@@ -132,36 +139,45 @@ let sess=null,view='home',cur=0;
 function home(){
  view='home';sess=null;
  const tc=todayCount(),g=S.goal,tot=ITEMS.length,lr=ITEMS.filter(i=>box(i.id)>=3).length;
+ const nd=L.filter((_,i)=>lessonDone(i)).length,dc=dueCount();
  let h=`<h1>🇫🇷 Französisch Grundkurs</h1><div class="mu">Urlaub &amp; Alltag · funktioniert offline</div>
  <div class="stats"><div class="card stat"><b>🔥 ${streakNow()}</b><span class="mu">Tage in Folge</span></div>
  <div class="card stat"><b>${tc}/${g}</b><span class="mu">Tagesziel</span></div>
  <div class="card stat"><b>${lr}/${tot}</b><span class="mu">gelernt</span></div></div>
  <div class="bar"><i style="width:${Math.min(100,tc/g*100)}%"></i></div>
- <button class="btn pri" data-a="daily" style="margin-top:14px">▶ Tagestraining (fällige Karten mischen)</button>
- <h2 style="margin-top:18px">Lektionen</h2>`;
- L.forEach((l,i)=>{const p=lessonPct(l);h+=`<button class="card lesson" data-a="lesson" data-v="${i}"><div class="row"><span class="e">${l.e}</span><div class="sp"><b>${i+1}. ${esc(l.t)}</b><div class="mu">${learned(l)} von ${l.items.length} gelernt · ${p}%</div></div><span class="mu">›</span></div><div class="bar"><i style="width:${p}%"></i></div></button>`});
+ <h2 style="margin-top:18px">Wiederholung</h2>`;
+ if(!nd)h+=`<div class="card mu">🔒 Wird freigeschaltet, sobald du die erste Lektion mit dem Lektionstest abgeschlossen hast. Dann wiederholst du hier, was du schon gelernt hast.</div>`;
+ else if(!dc)h+=`<div class="card mu">✅ Aktuell ist nichts fällig. Komm später wieder. Fällige Wörter aus abgeschlossenen Lektionen erscheinen hier.</div>`;
+ else h+=`<button class="btn pri" data-a="daily">▶ Wiederholung starten (${dc} fällig)</button>`;
+ h+=`<h2 style="margin-top:18px">Lektionen</h2>`;
+ L.forEach((l,i)=>{const p=lessonPct(l),d=lessonDone(i);h+=`<button class="card lesson" data-a="lesson" data-v="${i}"><div class="row"><span class="e">${l.e}</span><div class="sp"><b>${i+1}. ${esc(l.t)}</b><div class="mu">${d?'✅ abgeschlossen':'Schritt '+Math.min(4,stepsDone(i)+1)+' von 4'} · ${learned(l)}/${l.items.length} gelernt</div></div><span class="mu">›</span></div><div class="bar"><i style="width:${p}%"></i></div></button>`});
  h+=`<div class="card mu" style="font-size:13px">Dein Lernstand wird nur auf diesem Gerät gespeichert.<br>Tagesziel: <button class="back" data-a="goal" style="font-size:13px">${g} Aufgaben (ändern)</button><br><button class="back" data-a="reset" style="font-size:13px;color:var(--bad)">Fortschritt zurücksetzen</button>${window.speechSynthesis&&voice?'':'<br>⚠️ Keine französische Stimme gefunden: iPhone → Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Französisch laden.'}</div>`;
  $.innerHTML=h;window.scrollTo(0,0)}
 
 function lesson(i){
- view='lesson';cur=i;const l=L[i];
- let h=`<button class="back" data-a="home">‹ Zurück</button><h1>${l.e} ${esc(l.t)}</h1><div class="mu">${learned(l)} von ${l.items.length} gelernt</div><div class="bar"><i style="width:${lessonPct(l)}%"></i></div>
- <div class="tip" style="margin-top:12px">💡 ${esc(l.tip)}</div>
- <button class="btn pri" data-a="start" data-v="mix" style="margin-top:14px">▶ Üben (gemischt)</button>
- <button class="btn" data-a="start" data-v="card">🃏 Karteikarten</button>
- <button class="btn" data-a="start" data-v="quiz">✅ Multiple Choice</button>
- <button class="btn" data-a="start" data-v="type">⌨️ Eintippen</button>
- <button class="btn" data-a="start" data-v="build">🧱 Sätze bauen</button>
- <h2 style="margin-top:18px">Wörter &amp; Sätze</h2><div class="card"><table>`;
- l.items.forEach(it=>{h+=`<tr><td><b>${esc(it.fr)}</b><br><span class="mu"><i>${esc(it.pr)}</i></span></td><td>${esc(it.de)}<br><span class="dots">${'●'.repeat(box(it.id))}${'○'.repeat(5-box(it.id))}</span></td><td>${spk(it.fr)}</td></tr>`});
- $.innerHTML=h+'</table></div>';window.scrollTo(0,0)}
+ view='lesson';cur=i;const l=L[i],pg=prog(i);
+ let h=`<button class="back" data-a="home">‹ Zurück</button><h1>${l.e} ${esc(l.t)}</h1><div class="mu">${lessonDone(i)?'✅ Lektion abgeschlossen':'Schritt '+Math.min(4,stepsDone(i)+1)+' von 4'}</div><div class="bar"><i style="width:${lessonPct(l)}%"></i></div>
+ <div class="tip" style="margin-top:12px">💡 ${esc(l.tip)}</div><h2 style="margin-top:16px">Ablauf</h2>`;
+ STEPS.forEach((st,j)=>{const open=stepOpen(i,j),dn=!!pg[st.k];
+  h+=open?`<button class="btn${!dn&&(j===0||pg[STEPS[j-1].k])?' pri':''}" data-a="step" data-v="${j}" style="${!dn&&(j===0||pg[STEPS[j-1].k])?'text-align:left':''}"><b>${dn?'✅':j+1+'.'} ${st.n}</b><br><span style="font-size:14px;opacity:.85">${st.d}</span></button>`
+  :`<div class="btn" style="opacity:.5;cursor:default"><b>🔒 ${j+1}. ${st.n}</b><br><span style="font-size:14px">${st.d}</span></div>`});
+ if(pg.card){h+=`<h2 style="margin-top:18px">Wörter &amp; Sätze</h2><div class="card"><table>`;
+  l.items.forEach(it=>{h+=`<tr><td><b>${esc(it.fr)}</b><br><span class="mu"><i>${esc(it.pr)}</i></span></td><td>${esc(it.de)}<br><span class="dots">${'●'.repeat(box(it.id))}${'○'.repeat(5-box(it.id))}</span></td><td>${spk(it.fr)}</td></tr>`});
+  h+='</table></div>'}
+ $.innerHTML=h;window.scrollTo(0,0)}
 
 /* ===== Übungs-Engine ===== */
-function start(items,mode,title,back){
- let q=pool(items).slice(0,10).map(it=>{let m=mode;if(mode==='mix'){const o=it.k==='s'?['card','quiz','type','build']:['card','quiz','type'];m=o[Math.random()*o.length|0]}if(m==='build'&&it.k!=='s')m='quiz';return{it,m}});
- if(mode==='build'){q=pool(items.filter(i=>i.k==='s')).slice(0,10).map(it=>({it,m:'build'}))}
- if(!q.length){return}
- sess={q,i:0,ok:0,title,back};view='ex';ask()}
+function makeQ(kind,li){
+ const items=li===null?null:L[li].items,W=items?items.filter(i=>i.k==='w'):[],Sn=items?items.filter(i=>i.k==='s'):[];
+ if(kind==='card')return items.map(it=>({it,m:'card'}));
+ if(kind==='quiz')return shuf(items).map(it=>({it,m:'quiz'}));
+ if(kind==='build')return shuf(Sn).map(it=>({it,m:'build'}));
+ if(kind==='test'){return shuf([...shuf(W).slice(0,6).map(it=>({it,m:'quiz'})),...shuf(Sn).slice(0,4).map((it,j)=>({it,m:j%2?'build':'quiz'}))])}
+ if(kind==='review'){const n=Date.now();return shuf(ITEMS.filter(i=>lessonDone(i.li)&&(S.due[i.id]||0)<=n)).slice(0,10).map(it=>({it,m:it.k==='s'&&Math.random()<.5?'build':'quiz'}))}
+ return[]}
+function start(kind,li){
+ const q=makeQ(kind,li);if(!q.length)return;
+ sess={q,i:0,ok:0,kind,li};view='ex';ask()}
 
 function head(){const s=sess;return`<div class="top"><button class="back" data-a="quit">✕</button><div class="bar"><i style="width:${s.i/s.q.length*100}%"></i></div><span class="mu">${s.i+1}/${s.q.length}</span></div>`}
 
@@ -177,7 +193,6 @@ function ask(){
   const qt=dir==='fd'?it.fr:it.de,at=x=>dir==='fd'?x.de:x.fr;
   $.innerHTML=head()+`<div class="mu" style="margin-top:14px">${dir==='fd'?'Was heißt das auf Deutsch?':'Wie sagt man das auf Französisch?'}</div><div class="big">${esc(qt)}</div>${dir==='fd'?`<div style="text-align:center">${spk(it.fr)}</div>`:''}<div style="margin-top:14px">${opts.map((o,j)=>`<button class="btn" data-a="pick" data-v="${j}">${esc(at(o))}</button>`).join('')}</div><div id="ctl"></div>`;
   if(dir==='fd')say(it.fr);return}
- if(m==='type'){$.innerHTML=head()+`<div class="mu" style="margin-top:14px">Schreibe auf Französisch (Akzente sind egal):</div><div class="big">${esc(it.de)}</div><input type="text" id="inp" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Französisch …"><div id="ctl"><button class="btn pri" data-a="check">Prüfen</button><button class="btn" data-a="hint">Tipp: Aussprache anzeigen</button></div><div id="hint"></div>`;setTimeout(()=>{const e=document.getElementById('inp');e&&e.focus()},50);return}
  if(m==='build'){
   const toks=it.fr.replace(/ ([?!:])/g,'$1').split(' ');s.toks=toks;s.order=shuf(toks.map((_,j)=>j));s.placed=[];
   $.innerHTML=head()+`<div class="mu" style="margin-top:14px">Setze den Satz zusammen:</div><div class="big" style="font-size:22px">${esc(it.de)}</div><div class="slot tiles" id="slot"></div><div class="tiles" id="bank"></div><div id="ctl"><button class="btn pri" data-a="check">Prüfen</button></div>`;drawBuild();return}
@@ -193,9 +208,20 @@ function feedback(ok,it,extra){
  say(it.fr)}
 
 function done(){
- const s=sess,n=s.q.length;view='done';
- $.innerHTML=`<h1 style="text-align:center;margin-top:30px">${s.ok===n?'🎉':'👍'} Geschafft!</h1><div class="big">${s.ok} von ${n} richtig</div><div class="pron">Heute: ${todayCount()}/${S.goal} Aufgaben${todayCount()>=S.goal?' · Tagesziel erreicht! 🔥':''}</div><button class="btn pri" data-a="again" style="margin-top:24px">Noch eine Runde</button><button class="btn" data-a="leave">Zurück</button>`}
-function leave(){sess&&sess.back!==undefined&&sess.back!==null?lesson(sess.back):home()}
+ const s=sess,n=s.q.length,k=s.kind,li=s.li;view='done';
+ let t='',b='',score=`<div class="big">${s.ok} von ${n} richtig</div>`;
+ if(k==='card'||k==='quiz'||k==='build'){
+  prog(li);S.prog[li]=S.prog[li]||{};S.prog[li][k]=true;save();
+  const j=STEPS.findIndex(x=>x.k===k),nx=STEPS[j+1];
+  t='✅ Schritt geschafft!';if(k==='card')score=`<div class="big">Alle ${n} Karten gesehen</div>`;
+  b=`<button class="btn pri" data-a="step" data-v="${j+1}" style="margin-top:24px">Weiter: ${esc(nx.n)} ›</button><button class="btn" data-a="step" data-v="${j}">Diesen Schritt wiederholen</button>`}
+ else if(k==='test'){
+  if(s.ok/n>=.8){S.prog[li]=S.prog[li]||{};S.prog[li].test=true;save();t='🎉 Lektion abgeschlossen!';
+   b=`<div class="tip" style="margin-top:14px">Die Wörter dieser Lektion kommen jetzt in die <b>Wiederholung</b> auf der Startseite.</div>`+(li+1<L.length?`<button class="btn pri" data-a="lesson" data-v="${li+1}" style="margin-top:14px">Nächste Lektion ›</button>`:'')}
+  else{t='Noch nicht bestanden';b=`<div class="tip" style="margin-top:14px">Du brauchst mindestens 8 von 10 richtig. Schau dir die Karteikarten noch einmal an und versuche es dann erneut.</div><button class="btn pri" data-a="step" data-v="3" style="margin-top:14px">Test wiederholen</button><button class="btn" data-a="step" data-v="0">Karteikarten ansehen</button>`}}
+ else{t=s.ok===n?'🎉 Super!':'👍 Geschafft!';b=dueCount()?`<button class="btn pri" data-a="daily" style="margin-top:24px">Noch eine Runde</button>`:''}
+ $.innerHTML=`<h1 style="text-align:center;margin-top:30px">${t}</h1>${score}<div class="pron">Heute: ${todayCount()}/${S.goal} Aufgaben${todayCount()>=S.goal?' · Tagesziel erreicht! 🔥':''}</div>${b}<button class="btn" data-a="leave">${k==='review'?'Zur Startseite':'Zurück zur Lektion'}</button>`}
+function leave(){sess&&sess.kind!=='review'&&sess.li!==null?lesson(sess.li):home()}
 
 /* ===== Ereignisse ===== */
 $.addEventListener('click',e=>{
@@ -203,21 +229,18 @@ $.addEventListener('click',e=>{
  if(a==='say')return say(v);
  if(a==='home')return home();
  if(a==='lesson')return lesson(+v);
- if(a==='start'){const l=L[cur];return start(l.items,v,l.title,cur)}
- if(a==='daily'){return start(ITEMS,'mix','Tagestraining',null)}
+ if(a==='step'){const j=+v;return stepOpen(cur,j)&&j<STEPS.length?start(STEPS[j].k,cur):lesson(cur)}
+ if(a==='daily'){return start('review',null)}
  if(a==='quit'||a==='leave'){return leave()}
- if(a==='again'){const m=sess.q[0].m,back=sess.back;const items=back===null?ITEMS:L[back].items;return start(items,sess.q.every(x=>x.m===m)?m:'mix','',back)}
  if(a==='next'){sess.i++;return ask()}
  if(a==='goal'){const n=parseInt(prompt('Tagesziel (Anzahl Aufgaben pro Tag):',S.goal),10);if(n>0){S.goal=n;save();home()}return}
- if(a==='reset'){if(confirm('Wirklich den gesamten Fortschritt löschen?')){S={box:{},due:{},streak:0,last:'',day:'',count:0,goal:S.goal};save();home()}return}
+ if(a==='reset'){if(confirm('Wirklich den gesamten Fortschritt löschen?')){S={box:{},due:{},prog:{},streak:0,last:'',day:'',count:0,goal:S.goal};save();home()}return}
  const s=sess;if(!s)return;const {it,m}=s.q[s.i];
  if(a==='reveal'){document.getElementById('rv').innerHTML=`<div class="big" style="font-size:24px">${esc(it.de)}</div><div class="pron">${esc(it.pr)}</div>`;document.getElementById('ctl').innerHTML=`<div class="row"><button class="btn" data-a="cardno" style="text-align:center">Nochmal</button><button class="btn pri" data-a="cardyes">Gewusst</button></div>`;return}
- if(a==='cardyes'||a==='cardno'){grade(it.id,a==='cardyes');if(a==='cardyes')s.ok++;s.i++;return ask()}
+ if(a==='cardyes'||a==='cardno'){grade(it.id,a==='cardyes');if(a==='cardyes')s.ok++;else s.q.push({it,m:'card'});s.i++;return ask()}
  if(a==='pick'){if(s.fb!==null)return;const o=s.opts[+v],ok=o===it;
   [...document.querySelectorAll('[data-a=pick]')].forEach((el,j)=>{if(s.opts[j]===it)el.classList.add('ok');else if(j===+v)el.classList.add('bad')});return feedback(ok,it)}
- if(a==='hint'){document.getElementById('hint').innerHTML=`<div class="pron">${esc(it.pr)}</div>`;return}
  if(a==='check'){if(s.fb!==null)return;
-  if(m==='type'){const val=document.getElementById('inp').value;if(!val.trim())return;const ok=norm(val)===norm(it.fr);return feedback(ok,it)}
   if(m==='build'){if(s.placed.length<s.toks.length)return;const ans=s.placed.map(j=>s.toks[j]).join(' ');return feedback(norm(ans)===norm(it.fr.replace(/ ([?!:])/g,'$1')),it)}}
  if(a==='place'){if(s.fb!==null)return;s.placed.push(+v);return drawBuild()}
  if(a==='unplace'){if(s.fb!==null)return;s.placed=s.placed.filter(j=>j!==+v);return drawBuild()}
