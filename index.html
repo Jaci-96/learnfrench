@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Français">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2f5be7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Französisch Grundkurs</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#1b2033;--mu:#6b7390;--pr:#2f5be7;--pr2:#e8eeff;--ok:#1f9d55;--okbg:#e3f6ea;--bad:#d93f3f;--badbg:#fde8e8;--bd:#e1e5f0}
+@media(prefers-color-scheme:dark){:root{--bg:#10131c;--card:#1a1f2d;--tx:#eef0f7;--mu:#98a0bb;--pr:#6c8cff;--pr2:#232b46;--ok:#4cc27f;--okbg:#17301f;--bad:#ff7a7a;--badbg:#3a1d1d;--bd:#2a3146}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+h1{font-size:24px;margin:6px 0 2px}h2{font-size:20px;margin:4px 0 10px}
+.mu{color:var(--mu);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin:10px 0}
+.row{display:flex;gap:10px;align-items:center}.sp{flex:1}
+.stats{display:flex;gap:10px}.stat{flex:1;text-align:center;padding:10px 4px}.stat b{display:block;font-size:22px}
+.bar{height:8px;background:var(--pr2);border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--pr);border-radius:6px;transition:width .4s}
+.lesson{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.lesson .e{font-size:26px}
+button{font:inherit;color:var(--tx)}
+.btn{display:block;width:100%;padding:14px;border-radius:14px;border:1px solid var(--bd);background:var(--card);margin:8px 0;text-align:left;cursor:pointer}
+.btn.pri{background:var(--pr);color:#fff;border-color:var(--pr);text-align:center;font-weight:600}
+.btn.ok{background:var(--okbg);border-color:var(--ok)}.btn.bad{background:var(--badbg);border-color:var(--bad)}
+.btn:active{transform:scale(.98)}
+.back{background:none;border:0;color:var(--pr);font-size:17px;padding:6px 0;cursor:pointer}
+.big{font-size:28px;font-weight:600;text-align:center;margin:18px 0 6px;word-wrap:break-word}
+.pron{text-align:center;color:var(--mu);font-style:italic}
+.spk{background:var(--pr2);border:0;border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer}
+input[type=text]{width:100%;font:inherit;font-size:20px;padding:14px;border-radius:12px;border:2px solid var(--bd);background:var(--card);color:var(--tx);margin:10px 0}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-height:48px}
+.tile{padding:10px 14px;border-radius:12px;background:var(--pr2);border:1px solid var(--bd);font-size:18px;cursor:pointer}
+.slot{border:2px dashed var(--bd);border-radius:12px;padding:8px;min-height:60px}
+.fb{padding:12px;border-radius:12px;margin:10px 0}.fb.ok{background:var(--okbg)}.fb.bad{background:var(--badbg)}
+.tip{background:var(--pr2);border-radius:12px;padding:12px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 4px;border-bottom:1px solid var(--bd);vertical-align:top}
+.dots{letter-spacing:2px;color:var(--ok);font-size:12px;white-space:nowrap}
+.top{display:flex;align-items:center;gap:10px}.top .bar{flex:1;margin:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===== Inhalt: [Französisch, Deutsch, Aussprache-Hilfe] ===== */
+const L=[
+{t:'Begrüßung & Höflichkeit',e:'👋',tip:'„Salut“ sagst du nur unter Freunden. Zu Fremden: „Bonjour“ und „vous“ (Sie). In Frankreich grüßt man beim Betreten eines Geschäfts immer zuerst mit „Bonjour“.',
+w:[['bonjour','Guten Tag','bõschur'],['bonsoir','Guten Abend','bõsswar'],['salut','Hallo / Tschüss (locker)','ssalü'],['au revoir','Auf Wiedersehen','o rwowar'],['bonne nuit','Gute Nacht','bonn nüi'],['merci','danke','märssi'],["s'il vous plaît",'bitte (bei einer Bitte)','ssil wu plä'],['de rien','gern geschehen','dö rjẽ'],['pardon','Entschuldigung','pardõ'],['excusez-moi','Entschuldigen Sie','äxküse moa'],['oui','ja','wi'],['non','nein','nõ']],
+s:[['Bonjour, comment allez-vous ?','Guten Tag, wie geht es Ihnen?','bõschur, komã tale wu'],['Ça va bien, merci.','Gut, danke.','ssa wa bjẽ, märssi'],['Et vous ?','Und Ihnen?','e wu'],["Je m'appelle Anna.",'Ich heiße Anna.','schö mapäl anna'],['Enchanté.','Freut mich.','ãschãte'],['Je ne comprends pas.','Ich verstehe nicht.','schö nö kõprã pa'],['Parlez-vous anglais ?','Sprechen Sie Englisch?','parle wu ãglä'],["Pouvez-vous répéter, s'il vous plaît ?",'Können Sie das bitte wiederholen?','puwe wu repete, ssil wu plä']]},
+{t:'Zahlen',e:'🔢',tip:'Ab 70 wird es besonders: 70 = soixante-dix (60+10), 80 = quatre-vingts (4×20). Viele Endbuchstaben sprichst du nicht mit.',
+w:[['un','eins','õ'],['deux','zwei','dö'],['trois','drei','troa'],['quatre','vier','katr'],['cinq','fünf','ssẽk'],['six','sechs','ssis'],['sept','sieben','sät'],['huit','acht','üit'],['neuf','neun','nöf'],['dix','zehn','diss'],['vingt','zwanzig','wẽ'],['cent','hundert','ssã']],
+s:[['Il y a deux personnes.','Es sind zwei Personen.','il i a dö pärssonn'],["J'ai trois billets.",'Ich habe drei Fahrkarten.','sche troa bijä'],['Ça coûte dix euros.','Das kostet zehn Euro.','ssa kut diss ö-ro'],['Cinq minutes, ça va.','Fünf Minuten, das geht.','ssẽk minüt, ssa wa'],['Quel âge avez-vous ?','Wie alt sind Sie?','käl asch awe wu'],["J'ai vingt ans.",'Ich bin zwanzig Jahre alt.','sche wẽ tã'],["Une table pour quatre, s'il vous plaît.",'Einen Tisch für vier, bitte.','ün tabl pur katr, ssil wu plä'],["C'est le numéro sept.",'Es ist die Nummer sieben.','ssä lö nümero sät']]},
+{t:'Restaurant',e:'🍽️',tip:'„Je voudrais …“ (ich möchte) ist die höfliche Standardform zum Bestellen. Substantive haben ein Geschlecht: le (m.), la (w.), les (Mehrzahl), l\' vor Vokal.',
+w:[["l'eau",'das Wasser','lo'],['le pain','das Brot','lö pẽ'],['le vin','der Wein','lö wẽ'],['la bière','das Bier','la bjär'],['le café','der Kaffee','lö kafe'],['le menu','die Speisekarte','lö mönü'],["l'addition",'die Rechnung','ladissjõ'],['le poulet','das Hähnchen','lö pulä'],['le poisson','der Fisch','lö poassõ'],['le fromage','der Käse','lö fromasch'],['la viande','das Fleisch','la wjãd'],['les légumes','das Gemüse','le legüm']],
+s:[["Une table pour deux, s'il vous plaît.",'Einen Tisch für zwei, bitte.','ün tabl pur dö, ssil wu plä'],['Je voudrais un café.','Ich möchte einen Kaffee.','schö wudrä õ kafe'],["Je voudrais le menu, s'il vous plaît.",'Ich möchte die Speisekarte, bitte.','schö wudrä lö mönü, ssil wu plä'],["Qu'est-ce que vous recommandez ?",'Was empfehlen Sie?','käss kö wu rekomãde'],['Je suis végétarien.','Ich bin Vegetarier.','schö ssüi weschetarjẽ'],["L'addition, s'il vous plaît.",'Die Rechnung, bitte.','ladissjõ, ssil wu plä'],["C'est délicieux !",'Das ist köstlich!','ssä delissjö'],["Une carafe d'eau, s'il vous plaît.",'Eine Karaffe Wasser, bitte.','ün karaf do, ssil wu plä']]},
+{t:'Einkaufen',e:'🛍️',tip:'„Combien ça coûte ?“ funktioniert überall. Beim Verlassen eines Geschäfts sagst du „Merci, au revoir“.',
+w:[['combien','wie viel','kõbjẽ'],['cher','teuer','schär'],['pas cher','billig','pa schär'],['le magasin','das Geschäft','lö magasẽ'],['le marché','der Markt','lö marsche'],['la boulangerie','die Bäckerei','la bulãschri'],['la pharmacie','die Apotheke','la farmassi'],['le sac','die Tasche','lö ssak'],["l'argent",'das Geld','larschã'],['la carte','die Karte','la kart'],['petit','klein','pöti'],['grand','groß','grã']],
+s:[['Combien ça coûte ?','Wie viel kostet das?','kõbjẽ ssa kut'],["C'est trop cher.",'Das ist zu teuer.','ssä tro schär'],['Je regarde seulement.','Ich schaue nur.','schö rögard ssölmã'],['Je prends ça.','Ich nehme das.','schö prã ssa'],['Vous acceptez les cartes ?','Nehmen Sie Karten?','wu sakssäpte le kart'],['Avez-vous une plus grande taille ?','Haben Sie eine größere Größe?','awe wu ün plü grãd taj'],["Un croissant, s'il vous plaît.",'Ein Croissant, bitte.','õ kroassã, ssil wu plä'],['Où est la pharmacie ?','Wo ist die Apotheke?','u ä la farmassi']]},
+{t:'Weg & Orientierung',e:'🧭',tip:'„Où est … ?“ + Ort heißt „Wo ist …?“. Das ist deine wichtigste Frage unterwegs.',
+w:[['où','wo','u'],['à gauche','links','a gosch'],['à droite','rechts','a droat'],['tout droit','geradeaus','tu droa'],['près','nah','prä'],['loin','weit','loẽ'],['la rue','die Straße','la rü'],['la gare','der Bahnhof','la gar'],["l'aéroport",'der Flughafen','laeropor'],['la plage','der Strand','la plasch'],['ici','hier','issi'],['là-bas','dort','la ba']],
+s:[['Où est la gare ?','Wo ist der Bahnhof?','u ä la gar'],['Pardon, où sont les toilettes ?','Entschuldigung, wo sind die Toiletten?','pardõ, u ssõ le toalät'],["C'est loin d'ici ?",'Ist es weit von hier?','ssä loẽ dissi'],['Tournez à gauche.','Biegen Sie links ab.','turne a gosch'],['Continuez tout droit.','Gehen Sie geradeaus weiter.','kõtinüe tu droa'],["C'est à cinq minutes à pied.",'Es sind fünf Minuten zu Fuß.','ssä ta ssẽk minüt a pje'],['Je suis perdu.','Ich habe mich verlaufen.','schö ssüi pärdü'],['Pouvez-vous me montrer sur la carte ?','Können Sie es mir auf der Karte zeigen?','puwe wu mö mõtre ssür la kart']]},
+{t:'Hotel',e:'🏨',tip:'„J\'ai“ (ich habe) entsteht aus je + ai. „Il y a“ heißt „es gibt“. Beides brauchst du ständig.',
+w:[['la chambre','das Zimmer','la schãbr'],['la clé','der Schlüssel','la kle'],['la réservation','die Reservierung','la reserwasjõ'],['le petit-déjeuner','das Frühstück','lö pöti deschöne'],['la douche','die Dusche','la dusch'],['le lit','das Bett','lö li'],['la nuit','die Nacht','la nüi'],['la valise','der Koffer','la waliss'],['le passeport','der Reisepass','lö paßpor'],['libre','frei','libr'],["l'ascenseur",'der Aufzug','lassãssör'],['le wifi','das WLAN','lö wifi']],
+s:[["J'ai une réservation.",'Ich habe eine Reservierung.','sche ün reserwasjõ'],['Avez-vous une chambre libre ?','Haben Sie ein Zimmer frei?','awe wu ün schãbr libr'],['Pour deux nuits.','Für zwei Nächte.','pur dö nüi'],['Le petit-déjeuner est à quelle heure ?','Um wie viel Uhr ist das Frühstück?','lö pöti deschöne ä ta käl ör'],['Quel est le mot de passe du wifi ?','Wie lautet das WLAN-Passwort?','käl ä lö mo dö pass dü wifi'],['La clé ne marche pas.','Der Schlüssel funktioniert nicht.','la kle nö marsch pa'],['Puis-je laisser ma valise ici ?','Kann ich meinen Koffer hier lassen?','püisch läße ma waliss issi'],['Je voudrais une autre serviette.','Ich möchte noch ein Handtuch.','schö wudrä ün otr särwjät']]},
+{t:'Unterwegs mit Bus & Bahn',e:'🚆',tip:'„Un aller simple“ ist die einfache Fahrt, „un aller-retour“ Hin- und Rückfahrt. Wo es Entwerter gibt, musst du das Ticket vor der Fahrt abstempeln („composter“).',
+w:[['le train','der Zug','lö trẽ'],['le bus','der Bus','lö büss'],['le métro','die U-Bahn','lö metro'],['le taxi','das Taxi','lö taksi'],['le billet','die Fahrkarte','lö bijä'],["l'arrêt",'die Haltestelle','larä'],['le quai','der Bahnsteig','lö kä'],['le départ','die Abfahrt','lö depar'],["l'arrivée",'die Ankunft','lariwe'],["aujourd'hui",'heute','oschurdüi'],['demain','morgen','dömẽ'],['hier','gestern','ijär']],
+s:[["Un billet pour Paris, s'il vous plaît.",'Eine Fahrkarte nach Paris, bitte.','õ bijä pur pari, ssil wu plä'],['À quelle heure part le train ?','Um wie viel Uhr fährt der Zug ab?','a käl ör par lö trẽ'],['Quel quai ?','Welcher Bahnsteig?','käl kä'],["Où est l'arrêt de bus ?",'Wo ist die Bushaltestelle?','u ä larä dö büss'],['Le train a du retard.','Der Zug hat Verspätung.','lö trẽ a dü rötar'],['Je voudrais un aller-retour.','Ich möchte eine Hin- und Rückfahrt.','schö wudrä õ nale rötur'],["C'est direct ?",'Ist das direkt?','ssä diräkt'],["Pouvez-vous m'appeler un taxi ?",'Können Sie mir ein Taxi rufen?','puwe wu maple õ taksi']]},
+{t:'Wichtige Verben',e:'💬',tip:'Die drei wichtigsten Verben: être (sein): je suis, tu es, il est. avoir (haben): j\'ai, tu as, il a. aller (gehen): je vais, tu vas, il va.',
+w:[['je suis','ich bin','schö ssüi'],["j'ai",'ich habe','sche'],['je vais','ich gehe','schö wä'],['je veux','ich will','schö wö'],['je peux','ich kann','schö pö'],['je voudrais','ich möchte','schö wudrä'],['je sais','ich weiß','schö ssä'],["j'aime",'ich mag','schäm'],['manger','essen','mãsche'],['boire','trinken','boar'],['voir','sehen','woar'],['parler','sprechen','parle']],
+s:[['Je suis allemand.','Ich bin Deutscher.','schö ssüi salmã'],["J'ai faim.",'Ich habe Hunger.','sche fẽ'],["J'ai soif.",'Ich habe Durst.','sche ssoaf'],['Je vais à la plage.','Ich gehe zum Strand.','schö wä s a la plasch'],['Je voudrais visiter le musée.','Ich möchte das Museum besuchen.','schö wudrä wisite lö müse'],['Je ne sais pas.','Ich weiß nicht.','schö nö ssä pa'],["J'aime la France.",'Ich mag Frankreich.','schäm la frãss'],['Je peux payer par carte ?','Kann ich mit Karte zahlen?','schö pö päje par kart']]},
+{t:'Zeit & Wetter',e:'⛅',tip:'Uhrzeit: „Il est trois heures“ (Es ist drei Uhr). Offiziell zählt man bis 24: 15 Uhr = quinze heures.',
+w:[["l'heure",'die Uhrzeit / Stunde','lör'],['le jour','der Tag','lö schur'],['la semaine','die Woche','la ssömän'],['le matin','der Morgen','lö matẽ'],['le soir','der Abend','lö ssoar'],['il fait chaud','es ist warm','il fä scho'],['il fait froid','es ist kalt','il fä froa'],['il pleut','es regnet','il plö'],['le soleil','die Sonne','lö ssolä-j'],['maintenant','jetzt','mẽtnã'],['plus tard','später','plü tar'],['toujours','immer','tuschur']],
+s:[['Quelle heure est-il ?','Wie spät ist es?','käl ör ätil'],['Il est trois heures.','Es ist drei Uhr.','il ä troa sör'],["Il fait beau aujourd'hui.",'Heute ist schönes Wetter.','il fä bo oschurdüi'],['Il va pleuvoir demain.','Morgen wird es regnen.','il wa plöwoar dömẽ'],['À demain !','Bis morgen!','a dömẽ'],["À tout à l'heure.",'Bis später.','a tu ta lör'],['Je suis ici pour une semaine.','Ich bin für eine Woche hier.','schö ssüi issi pur ün ssömän'],['Le musée ouvre à neuf heures.','Das Museum öffnet um neun Uhr.','lö müse uwr a nö wör']]},
+{t:'Gesundheit & Notfall',e:'🚑',tip:'Notrufe: 112 in ganz Europa. In Frankreich zusätzlich 15 (Rettungsdienst), 17 (Polizei), 18 (Feuerwehr).',
+w:[["l'aide",'die Hilfe','läd'],['le médecin','der Arzt','lö medssẽ'],["l'hôpital",'das Krankenhaus','lopital'],['la douleur','der Schmerz','la dulör'],['malade','krank','malad'],['la police','die Polizei','la polis'],['urgent','dringend','ürschã'],['le médicament','das Medikament','lö medikamã'],['la tête','der Kopf','la tät'],['le ventre','der Bauch','lö wãtr'],['allergique','allergisch','alärschik'],['attention','Vorsicht','atãssjõ']],
+s:[['Au secours !','Hilfe!','o ssökur'],["Appelez un médecin, s'il vous plaît.",'Rufen Sie bitte einen Arzt.','aple õ medssẽ, ssil wu plä'],["J'ai mal à la tête.",'Ich habe Kopfschmerzen.','sche mal a la tät'],["J'ai mal au ventre.",'Ich habe Bauchschmerzen.','sche mal o wãtr'],['Je suis allergique aux noix.','Ich bin allergisch gegen Nüsse.','schö ssüi alärschik o noa'],['Je me sens mal.','Mir geht es schlecht.','schö mö ssã mal'],["Où est l'hôpital ?",'Wo ist das Krankenhaus?','u ä lopital'],["J'ai perdu mon passeport.",'Ich habe meinen Pass verloren.','sche pärdü mõ paßpor']]},
+{t:'Menschen & Smalltalk',e:'🙂',tip:'Adjektive passen sich an: beau (m.) / belle (w.), gentil / gentille. Für die weibliche Form hängt man meist ein -e an.',
+w:[["l'ami",'der Freund','lami'],['la famille','die Familie','la famij'],['le mari','der Ehemann','lö mari'],['la femme','die Frau','la fam'],["l'enfant",'das Kind','lãfã'],['le frère','der Bruder','lö frär'],['la sœur','die Schwester','la ssör'],['beau / belle','schön','bo / bäl'],['gentil','nett','schãti'],['content','froh, zufrieden','kõtã'],['le pays','das Land','lö pei-i'],['la ville','die Stadt','la wil']],
+s:[['D\'où venez-vous ?','Woher kommen Sie?','du wöne wu'],["Je viens d'Allemagne.",'Ich komme aus Deutschland.','schö wjẽ dalmañ'],["C'est ma famille.",'Das ist meine Familie.','ssä ma famij'],['Vous êtes très gentil.','Sie sind sehr nett.','wu sätt trä schãti'],['La ville est magnifique.','Die Stadt ist wunderschön.','la wil ä mañifik'],['Je suis en vacances.','Ich bin im Urlaub.','schö ssüi sã wakãss'],['Vous habitez ici ?','Wohnen Sie hier?','wu sabite issi'],["C'est la première fois que je viens ici.",'Ich bin zum ersten Mal hier.','ssä la prömjär foa kö schö wjẽ issi']]},
+{t:'Nützliche Wörter',e:'🧩',tip:'„très“ steht vor dem Adjektiv (très bon), „beaucoup“ nach dem Verb (j\'aime beaucoup).',
+w:[['avec','mit','awäk'],['sans','ohne','ssã'],['et','und','e'],['ou','oder','u'],['mais','aber','mä'],['très','sehr','trä'],['un peu','ein bisschen','õ pö'],['beaucoup','viel / sehr','boku'],['bon','gut','bõ'],['mauvais','schlecht','mowä'],['ouvert','geöffnet','uwär'],['fermé','geschlossen','färme']],
+s:[['Un peu, merci.','Ein bisschen, danke.','õ pö, märssi'],["C'est très bon.",'Das ist sehr gut.','ssä trä bõ'],['Le magasin est fermé.','Das Geschäft ist geschlossen.','lö magasẽ ä färme'],["C'est ouvert jusqu'à quelle heure ?",'Bis wann ist geöffnet?','ssä tuwär schüska käl ör'],['Avec ou sans glace ?','Mit oder ohne Eis?','awäk u ssã glass'],['Je voudrais ça, mais plus petit.','Ich möchte das, aber kleiner.','schö wudrä ssa, mä plü pöti'],["Qu'est-ce que c'est ?",'Was ist das?','käss kö ssä'],['Pas de problème.','Kein Problem.','pa dö problämm']]},
+{t:'Sightseeing & Freizeit',e:'🏰',tip:'Mit „Est-ce que …“ vor einem Aussagesatz machst du ihn zur Frage: „Est-ce que c\'est gratuit ?“ (Ist das kostenlos?).',
+w:[['le musée','das Museum','lö müse'],['le château','das Schloss','lö schato'],["l'église",'die Kirche','legliss'],['la mer','das Meer','la mär'],['la montagne','der Berg','la mõtañ'],['le parc','der Park','lö park'],['la photo','das Foto','la foto'],["l'entrée",'der Eingang / Eintritt','lãtre'],['la visite','die Besichtigung','la wisit'],['gratuit','kostenlos','gratüi'],['la piscine','das Schwimmbad','la pissin'],['le souvenir','das Andenken','lö ssuwnir']],
+s:[['Je voudrais visiter le château.','Ich möchte das Schloss besichtigen.','schö wudrä wisite lö schato'],["Combien coûte l'entrée ?",'Wie viel kostet der Eintritt?','kõbjẽ kut lãtre'],['Puis-je prendre une photo ?','Darf ich ein Foto machen?','püisch prãdr ün foto'],["Est-ce que c'est gratuit ?",'Ist das kostenlos?','äss kö ssä gratüi'],['Quelle belle vue !','Was für eine schöne Aussicht!','käl bäl wü'],['Où est la piscine ?','Wo ist das Schwimmbad?','u ä la pissin']]},
+{t:'Farben & Beschreibungen',e:'🎨',tip:'Farben stehen im Französischen meist hinter dem Wort: une chemise bleue (ein blaues Hemd). Bei Frauenformen kommt oft ein -e dazu.',
+w:[['rouge','rot','rusch'],['bleu','blau','blö'],['vert','grün','wär'],['jaune','gelb','schon'],['noir','schwarz','noar'],['blanc','weiß','blã'],['chaud','warm / heiß','scho'],['froid','kalt','froa'],['nouveau','neu','nuwo'],['vieux','alt','wjö'],['facile','leicht','fassil'],['difficile','schwierig','diffissil']],
+s:[['Je cherche une chemise bleue.','Ich suche ein blaues Hemd.','schö schärsch ün schömis blö'],["C'est trop petit.",'Das ist zu klein.','ssä tro pöti'],['Le café est très chaud.','Der Kaffee ist sehr heiß.','lö kafe ä trä scho'],["C'est facile !",'Das ist leicht!','ssä fassil'],['Je voudrais une bière froide.','Ich möchte ein kaltes Bier.','schö wudrä ün bjär froad'],['La chambre est très belle.','Das Zimmer ist sehr schön.','la schãbr ä trä bäl']]}
+];
+
+/* ===== Daten aufbereiten ===== */
+const ITEMS=[];
+L.forEach((l,li)=>{l.items=[];[['w',l.w],['s',l.s]].forEach(([k,arr])=>arr.forEach((a,i)=>{const it={id:li+k+i,li,k,fr:a[0],de:a[1],pr:a[2]};l.items.push(it);ITEMS.push(it)}))});
+const BY={};ITEMS.forEach(i=>BY[i.id]=i);
+
+/* ===== Speicher (localStorage, Fortschritt bleibt auf dem Gerät) ===== */
+const KEY='fr-grundkurs-v1',DAY=864e5,INT=[0,1,2,4,8,16];
+let S={box:{},due:{},streak:0,last:'',day:'',count:0,goal:20};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function today(){return ymd(new Date())}
+function bump(){const t=today();if(S.day!==t){S.day=t;S.count=0}
+ if(S.last!==t){const y=ymd(new Date(Date.now()-DAY));S.streak=(S.last===y)?S.streak+1:1;S.last=t}}
+function grade(id,ok){bump();const b=S.box[id]||0;const nb=ok?Math.min(5,b+1):0;S.box[id]=nb;S.due[id]=Date.now()+INT[nb]*DAY;S.count++;save()}
+const box=id=>S.box[id]||0;
+const lessonPct=l=>Math.round(l.items.reduce((s,i)=>s+box(i.id),0)/(l.items.length*5)*100);
+const learned=l=>l.items.filter(i=>box(i.id)>=3).length;
+function streakNow(){const t=today(),y=ymd(new Date(Date.now()-DAY));return(S.last===t||S.last===y)?S.streak:0}
+function todayCount(){return S.day===today()?S.count:0}
+
+/* ===== Hilfsfunktionen ===== */
+const $=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>s.toLowerCase().replace(/[’‘`´]/g,"'").normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/œ/g,'oe').replace(/[.,!?;:"«»]/g,' ').replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').trim();
+let voice=null;
+function findVoice(){if(!window.speechSynthesis)return;voice=speechSynthesis.getVoices().find(v=>v.lang.replace('_','-').toLowerCase().startsWith('fr'))||null}
+if(window.speechSynthesis){findVoice();speechSynthesis.onvoiceschanged=findVoice}
+function say(t){if(!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/ \/ .*/,''));u.lang='fr-FR';if(voice)u.voice=voice;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+const spk=t=>`<button class="spk" data-a="say" data-v="${esc(t)}" aria-label="Vorlesen">🔊</button>`;
+function pool(items){const n=Date.now();return items.slice().sort((a,b)=>{const da=(S.due[a.id]||0)<=n?0:1,db=(S.due[b.id]||0)<=n?0:1;return da-db||box(a.id)-box(b.id)||Math.random()-.5})}
+
+/* ===== Ansichten ===== */
+let sess=null,view='home',cur=0;
+function home(){
+ view='home';sess=null;
+ const tc=todayCount(),g=S.goal,tot=ITEMS.length,lr=ITEMS.filter(i=>box(i.id)>=3).length;
+ let h=`<h1>🇫🇷 Französisch Grundkurs</h1><div class="mu">Urlaub &amp; Alltag · funktioniert offline</div>
+ <div class="stats"><div class="card stat"><b>🔥 ${streakNow()}</b><span class="mu">Tage in Folge</span></div>
+ <div class="card stat"><b>${tc}/${g}</b><span class="mu">Tagesziel</span></div>
+ <div class="card stat"><b>${lr}/${tot}</b><span class="mu">gelernt</span></div></div>
+ <div class="bar"><i style="width:${Math.min(100,tc/g*100)}%"></i></div>
+ <button class="btn pri" data-a="daily" style="margin-top:14px">▶ Tagestraining (fällige Karten mischen)</button>
+ <h2 style="margin-top:18px">Lektionen</h2>`;
+ L.forEach((l,i)=>{const p=lessonPct(l);h+=`<button class="card lesson" data-a="lesson" data-v="${i}"><div class="row"><span class="e">${l.e}</span><div class="sp"><b>${i+1}. ${esc(l.t)}</b><div class="mu">${learned(l)} von ${l.items.length} gelernt · ${p}%</div></div><span class="mu">›</span></div><div class="bar"><i style="width:${p}%"></i></div></button>`});
+ h+=`<div class="card mu" style="font-size:13px">Dein Lernstand wird nur auf diesem Gerät gespeichert.<br>Tagesziel: <button class="back" data-a="goal" style="font-size:13px">${g} Aufgaben (ändern)</button><br><button class="back" data-a="reset" style="font-size:13px;color:var(--bad)">Fortschritt zurücksetzen</button>${window.speechSynthesis&&voice?'':'<br>⚠️ Keine französische Stimme gefunden: iPhone → Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Französisch laden.'}</div>`;
+ $.innerHTML=h;window.scrollTo(0,0)}
+
+function lesson(i){
+ view='lesson';cur=i;const l=L[i];
+ let h=`<button class="back" data-a="home">‹ Zurück</button><h1>${l.e} ${esc(l.t)}</h1><div class="mu">${learned(l)} von ${l.items.length} gelernt</div><div class="bar"><i style="width:${lessonPct(l)}%"></i></div>
+ <div class="tip" style="margin-top:12px">💡 ${esc(l.tip)}</div>
+ <button class="btn pri" data-a="start" data-v="mix" style="margin-top:14px">▶ Üben (gemischt)</button>
+ <button class="btn" data-a="start" data-v="card">🃏 Karteikarten</button>
+ <button class="btn" data-a="start" data-v="quiz">✅ Multiple Choice</button>
+ <button class="btn" data-a="start" data-v="type">⌨️ Eintippen</button>
+ <button class="btn" data-a="start" data-v="build">🧱 Sätze bauen</button>
+ <h2 style="margin-top:18px">Wörter &amp; Sätze</h2><div class="card"><table>`;
+ l.items.forEach(it=>{h+=`<tr><td><b>${esc(it.fr)}</b><br><span class="mu"><i>${esc(it.pr)}</i></span></td><td>${esc(it.de)}<br><span class="dots">${'●'.repeat(box(it.id))}${'○'.repeat(5-box(it.id))}</span></td><td>${spk(it.fr)}</td></tr>`});
+ $.innerHTML=h+'</table></div>';window.scrollTo(0,0)}
+
+/* ===== Übungs-Engine ===== */
+function start(items,mode,title,back){
+ let q=pool(items).slice(0,10).map(it=>{let m=mode;if(mode==='mix'){const o=it.k==='s'?['card','quiz','type','build']:['card','quiz','type'];m=o[Math.random()*o.length|0]}if(m==='build'&&it.k!=='s')m='quiz';return{it,m}});
+ if(mode==='build'){q=pool(items.filter(i=>i.k==='s')).slice(0,10).map(it=>({it,m:'build'}))}
+ if(!q.length){return}
+ sess={q,i:0,ok:0,title,back};view='ex';ask()}
+
+function head(){const s=sess;return`<div class="top"><button class="back" data-a="quit">✕</button><div class="bar"><i style="width:${s.i/s.q.length*100}%"></i></div><span class="mu">${s.i+1}/${s.q.length}</span></div>`}
+
+function ask(){
+ const s=sess;if(s.i>=s.q.length)return done();
+ const {it,m}=s.q[s.i];s.rev=false;s.fb=null;
+ if(m==='card'){$.innerHTML=head()+`<div class="card" style="margin-top:16px;min-height:220px;text-align:center"><div class="big">${esc(it.fr)}</div><div style="text-align:center">${spk(it.fr)}</div><div id="rv"></div></div><div id="ctl"><button class="btn pri" data-a="reveal">Antwort zeigen</button></div>`;say(it.fr);return}
+ if(m==='quiz'){
+  const dir=Math.random()<.5?'fd':'df';s.dir=dir;
+  const same=ITEMS.filter(x=>x.k===it.k&&x.id!==it.id&&(dir==='fd'?x.de!==it.de:x.fr!==it.fr));
+  const near=shuf(same.filter(x=>x.li===it.li)).slice(0,2),far=shuf(same.filter(x=>x.li!==it.li));
+  const opts=shuf([it,...near,...far].filter((x,j,a)=>a.indexOf(x)===j).slice(0,4));s.opts=opts;
+  const qt=dir==='fd'?it.fr:it.de,at=x=>dir==='fd'?x.de:x.fr;
+  $.innerHTML=head()+`<div class="mu" style="margin-top:14px">${dir==='fd'?'Was heißt das auf Deutsch?':'Wie sagt man das auf Französisch?'}</div><div class="big">${esc(qt)}</div>${dir==='fd'?`<div style="text-align:center">${spk(it.fr)}</div>`:''}<div style="margin-top:14px">${opts.map((o,j)=>`<button class="btn" data-a="pick" data-v="${j}">${esc(at(o))}</button>`).join('')}</div><div id="ctl"></div>`;
+  if(dir==='fd')say(it.fr);return}
+ if(m==='type'){$.innerHTML=head()+`<div class="mu" style="margin-top:14px">Schreibe auf Französisch (Akzente sind egal):</div><div class="big">${esc(it.de)}</div><input type="text" id="inp" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Französisch …"><div id="ctl"><button class="btn pri" data-a="check">Prüfen</button><button class="btn" data-a="hint">Tipp: Aussprache anzeigen</button></div><div id="hint"></div>`;setTimeout(()=>{const e=document.getElementById('inp');e&&e.focus()},50);return}
+ if(m==='build'){
+  const toks=it.fr.replace(/ ([?!:])/g,'$1').split(' ');s.toks=toks;s.order=shuf(toks.map((_,j)=>j));s.placed=[];
+  $.innerHTML=head()+`<div class="mu" style="margin-top:14px">Setze den Satz zusammen:</div><div class="big" style="font-size:22px">${esc(it.de)}</div><div class="slot tiles" id="slot"></div><div class="tiles" id="bank"></div><div id="ctl"><button class="btn pri" data-a="check">Prüfen</button></div>`;drawBuild();return}
+}
+function drawBuild(){const s=sess;
+ document.getElementById('slot').innerHTML=s.placed.map(j=>`<button class="tile" data-a="unplace" data-v="${j}">${esc(s.toks[j])}</button>`).join('');
+ document.getElementById('bank').innerHTML=s.order.filter(j=>!s.placed.includes(j)).map(j=>`<button class="tile" data-a="place" data-v="${j}">${esc(s.toks[j])}</button>`).join('')}
+
+function feedback(ok,it,extra){
+ const s=sess;s.fb=ok;if(ok)s.ok++;grade(it.id,ok);
+ const ctl=document.getElementById('ctl');
+ ctl.innerHTML=`<div class="fb ${ok?'ok':'bad'}"><b>${ok?'✅ Richtig!':'❌ Leider falsch'}</b><br>${esc(it.fr)} = ${esc(it.de)}<br><i class="mu">${esc(it.pr)}</i> ${spk(it.fr)}${extra||''}</div><button class="btn pri" data-a="next">Weiter</button>`;
+ say(it.fr)}
+
+function done(){
+ const s=sess,n=s.q.length;view='done';
+ $.innerHTML=`<h1 style="text-align:center;margin-top:30px">${s.ok===n?'🎉':'👍'} Geschafft!</h1><div class="big">${s.ok} von ${n} richtig</div><div class="pron">Heute: ${todayCount()}/${S.goal} Aufgaben${todayCount()>=S.goal?' · Tagesziel erreicht! 🔥':''}</div><button class="btn pri" data-a="again" style="margin-top:24px">Noch eine Runde</button><button class="btn" data-a="leave">Zurück</button>`}
+function leave(){sess&&sess.back!==undefined&&sess.back!==null?lesson(sess.back):home()}
+
+/* ===== Ereignisse ===== */
+$.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ if(a==='say')return say(v);
+ if(a==='home')return home();
+ if(a==='lesson')return lesson(+v);
+ if(a==='start'){const l=L[cur];return start(l.items,v,l.title,cur)}
+ if(a==='daily'){return start(ITEMS,'mix','Tagestraining',null)}
+ if(a==='quit'||a==='leave'){return leave()}
+ if(a==='again'){const m=sess.q[0].m,back=sess.back;const items=back===null?ITEMS:L[back].items;return start(items,sess.q.every(x=>x.m===m)?m:'mix','',back)}
+ if(a==='next'){sess.i++;return ask()}
+ if(a==='goal'){const n=parseInt(prompt('Tagesziel (Anzahl Aufgaben pro Tag):',S.goal),10);if(n>0){S.goal=n;save();home()}return}
+ if(a==='reset'){if(confirm('Wirklich den gesamten Fortschritt löschen?')){S={box:{},due:{},streak:0,last:'',day:'',count:0,goal:S.goal};save();home()}return}
+ const s=sess;if(!s)return;const {it,m}=s.q[s.i];
+ if(a==='reveal'){document.getElementById('rv').innerHTML=`<div class="big" style="font-size:24px">${esc(it.de)}</div><div class="pron">${esc(it.pr)}</div>`;document.getElementById('ctl').innerHTML=`<div class="row"><button class="btn" data-a="cardno" style="text-align:center">Nochmal</button><button class="btn pri" data-a="cardyes">Gewusst</button></div>`;return}
+ if(a==='cardyes'||a==='cardno'){grade(it.id,a==='cardyes');if(a==='cardyes')s.ok++;s.i++;return ask()}
+ if(a==='pick'){if(s.fb!==null)return;const o=s.opts[+v],ok=o===it;
+  [...document.querySelectorAll('[data-a=pick]')].forEach((el,j)=>{if(s.opts[j]===it)el.classList.add('ok');else if(j===+v)el.classList.add('bad')});return feedback(ok,it)}
+ if(a==='hint'){document.getElementById('hint').innerHTML=`<div class="pron">${esc(it.pr)}</div>`;return}
+ if(a==='check'){if(s.fb!==null)return;
+  if(m==='type'){const val=document.getElementById('inp').value;if(!val.trim())return;const ok=norm(val)===norm(it.fr);return feedback(ok,it)}
+  if(m==='build'){if(s.placed.length<s.toks.length)return;const ans=s.placed.map(j=>s.toks[j]).join(' ');return feedback(norm(ans)===norm(it.fr.replace(/ ([?!:])/g,'$1')),it)}}
+ if(a==='place'){if(s.fb!==null)return;s.placed.push(+v);return drawBuild()}
+ if(a==='unplace'){if(s.fb!==null)return;s.placed=s.placed.filter(j=>j!==+v);return drawBuild()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&sess&&view==='ex'){const n=document.querySelector('[data-a=next]')||document.querySelector('[data-a=check]');n&&n.click()}});
+
+home();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
+</script>
+</body>
+</html>
