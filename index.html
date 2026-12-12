@@ -150,18 +150,21 @@ function listen(it){
  let r;try{r=new SR()}catch(e){out.textContent='Spracherkennung konnte nicht gestartet werden.';return}
  r.lang='fr-FR';r.maxAlternatives=5;r.interimResults=true;r.continuous=false;
  const ev={audio:0,sound:0,speech:0};
- r.onaudiostart=()=>{ev.audio=1};r.onsoundstart=()=>{ev.sound=1};r.onspeechstart=()=>{ev.speech=1;out.textContent='🎙️ Sprache erkannt …'};
- out.textContent='🎙️ Ich höre zu … sprich jetzt';
+ const st=()=>{const y=x=>x?'✔':'–';return`<span style="font-size:13px">Mikrofon geöffnet ${y(ev.audio)} · Ton ${y(ev.sound)} · Sprache ${y(ev.speech)}</span>`};
+ const live=t=>{out.innerHTML=t+'<br>'+st()};let wd;
+ r.onstart=()=>{ev.start=1;live('🎙️ Gestartet – sprich jetzt')};
+ r.onaudiostart=()=>{ev.audio=1;live('🎙️ Mikrofon ist offen – sprich jetzt')};r.onsoundstart=()=>{ev.sound=1;live('🎙️ Ton gehört …')};r.onspeechstart=()=>{ev.speech=1;live('🎙️ Sprache erkannt …')};
+ out.textContent='Starte …';
  const flat=x=>norm(x).replace(/ /g,''),target=flat(it.fr.split(' / ')[0]);let got=false;
- r.onresult=e=>{const res=e.results[e.results.length-1];if(!res.isFinal){out.textContent='🎙️ … '+res[0].transcript;return}
+ r.onresult=e=>{const res=e.results[e.results.length-1];if(!res.isFinal){live('🎙️ … '+esc(res[0].transcript));return}
   got=true;const alts=[...res].map(a=>a.transcript);let best=-1,bt=alts[0];
   alts.forEach(a=>{const sc=sim(flat(a),target);if(sc>best){best=sc;bt=a}});
   const g=best>=.9?['ok','🌟 Sehr gut!']:best>=.8?['ok','👍 Fast, versuch es noch einmal.']:['bad','🔁 Noch nicht ganz, höre dir das Wort an und versuche es noch einmal.'];
   out.innerHTML=`<div class="fb ${g[0]}" style="text-align:left;color:var(--tx)"><b>${g[1]}</b><br>Verstanden: „${esc(bt)}“<br>Ziel: „${esc(it.fr)}“</div>`};
  r.onerror=e=>{const m={'not-allowed':'Mikrofon nicht erlaubt. Prüfe auf dem iPhone: Einstellungen → Safari → Mikrofon, und erlaube den Zugriff.','service-not-allowed':'Spracherkennung ist hier nicht erlaubt. Öffne die Seite einmal direkt in Safari statt über das Home-Bildschirm-Symbol, oder aktiviere in Einstellungen → Allgemein → Tastatur die Diktierfunktion.','network':'Keine Internetverbindung. Die Spracherkennung braucht Internet.','no-speech':'Ich habe nichts gehört. Tippe nochmal auf den Knopf und sprich lauter.','audio-capture':'Kein Mikrofon gefunden.'};
-  got=true;out.innerHTML=(m[e.error]||'Spracherkennung hat nicht funktioniert.')+'<br><span style="font-size:13px">Fehlercode: '+esc(e.error)+(e.message?' · '+esc(e.message):'')+'</span>'};
- r.onend=()=>{if(!got){const y=x=>x?'ja':'nein';out.innerHTML='Nichts erkannt.<br><span style="font-size:13px">Diagnose: Mikrofon geöffnet: '+y(ev.audio)+' · Ton gehört: '+y(ev.sound)+' · Sprache erkannt: '+y(ev.speech)+'</span>'}};
- try{r.start()}catch(e){out.textContent='Spracherkennung konnte nicht gestartet werden.'}}
+  clearTimeout(wd);got=true;out.innerHTML=(m[e.error]||'Spracherkennung hat nicht funktioniert.')+'<br><span style="font-size:13px">Fehlercode: '+esc(e.error)+(e.message?' · '+esc(e.message):'')+'</span>'};
+ r.onend=()=>{clearTimeout(wd);if(!got){const y=x=>x?'ja':'nein';out.innerHTML='Nichts erkannt.<br><span style="font-size:13px">Diagnose: Mikrofon geöffnet: '+y(ev.audio)+' · Ton gehört: '+y(ev.sound)+' · Sprache erkannt: '+y(ev.speech)+'</span>'}};
+ setTimeout(()=>{try{r.start();wd=setTimeout(()=>{if(!got){got=true;try{r.abort()}catch(e){}const y=x=>x?'ja':'nein';out.innerHTML='Nach 8 Sekunden kam keine Antwort von iOS.<br><span style="font-size:13px">Gestartet: '+y(ev.start)+' · Mikrofon geöffnet: '+y(ev.audio)+' · Ton: '+y(ev.sound)+' · Sprache: '+y(ev.speech)+'</span>'}},8000)}catch(e){out.textContent='Spracherkennung konnte nicht gestartet werden.'}},400)}
 const spk=t=>`<button class="spk" data-a="say" data-v="${esc(t)}" aria-label="Vorlesen">🔊</button>`;
 function pool(items){const n=Date.now();return items.slice().sort((a,b)=>{const da=(S.due[a.id]||0)<=n?0:1,db=(S.due[b.id]||0)<=n?0:1;return da-db||box(a.id)-box(b.id)||Math.random()-.5})}
 
