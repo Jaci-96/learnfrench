@@ -1,4 +1,4 @@
-const CACHE = 'fr-grundkurs-v6';
+const CACHE = 'fr-grundkurs-v7';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
