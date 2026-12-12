@@ -101,7 +101,7 @@ L.forEach((l,li)=>{l.items=[];[['w',l.w],['s',l.s]].forEach(([k,arr])=>arr.forEa
 const BY={};ITEMS.forEach(i=>BY[i.id]=i);
 
 /* ===== Speicher (localStorage, Fortschritt bleibt auf dem Gerät) ===== */
-const VERSION='v9';
+const VERSION='v10';
 const KEY='fr-grundkurs-v1',DAY=864e5,INT=[0,1,2,4,8,16];
 let S={box:{},due:{},prog:{},hist:{},act:0,streak:0,last:''};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
@@ -144,7 +144,13 @@ function lev(a,b){const m=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
 const sim=(a,b)=>{const n=Math.max(a.length,b.length);return n?1-lev(a,b)/n:1};
 const micBtn=()=>SR?`<div style="text-align:center;margin-top:8px"><button class="spk" data-a="mic" aria-label="Aussprechen" style="width:auto;border-radius:22px;padding:0 16px">🎤 Selbst sprechen</button><div id="sr" class="mu" style="margin-top:8px"></div></div>`:'';
-function listen(it){
+let actx=null;
+function unlockAudio(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function chime(){try{unlockAudio();if(!actx)return;const t=actx.currentTime;
+ [[784,0],[1175,.14]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.5);
+  o.connect(g);g.connect(actx.destination);o.start(t+d);o.stop(t+d+.55)})}catch(e){}}
+function listen(it){unlockAudio();
  const out=document.getElementById('sr');if(!out)return;
  if(!SR){out.textContent='Spracherkennung wird auf diesem Gerät nicht unterstützt.';return}
  try{speechSynthesis&&speechSynthesis.cancel()}catch(e){}
@@ -161,6 +167,7 @@ function listen(it){
   got=true;const alts=[...res].map(a=>a.transcript);let best=-1,bt=alts[0];
   alts.forEach(a=>{const sc=sim(flat(a),target);if(sc>best){best=sc;bt=a}});
   const g=best>=.9?['ok','🌟 Sehr gut!']:best>=.8?['ok','👍 Fast, versuch es noch einmal.']:['bad','🔁 Noch nicht ganz, höre dir das Wort an und versuche es noch einmal.'];
+  if(best>=.9)chime();
   out.innerHTML=`<div class="fb ${g[0]}" style="text-align:left;color:var(--tx)"><b>${g[1]}</b><br>Verstanden: „${esc(bt)}“<br>Ziel: „${esc(it.fr)}“</div>`};
  r.onerror=e=>{const m={'not-allowed':'Mikrofon nicht erlaubt. Prüfe auf dem iPhone: Einstellungen → Safari → Mikrofon, und erlaube den Zugriff.','service-not-allowed':'Spracherkennung ist hier nicht erlaubt. Öffne die Seite einmal direkt in Safari statt über das Home-Bildschirm-Symbol, oder aktiviere in Einstellungen → Allgemein → Tastatur die Diktierfunktion.','network':'Keine Internetverbindung. Die Spracherkennung braucht Internet.','no-speech':'Ich habe nichts gehört. Tippe nochmal auf den Knopf und sprich lauter.','audio-capture':'Kein Mikrofon gefunden.'};
   clearTimeout(wd);got=true;out.innerHTML=(m[e.error]||'Spracherkennung hat nicht funktioniert.')+'<br><span style="font-size:13px">Fehlercode: '+esc(e.error)+(e.message?' · '+esc(e.message):'')+'</span>'};
